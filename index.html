@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quartos e carros da viagem</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15182a);--ink:light-dark(#1b2140,#f3f1e8);--soft:light-dark(#5a5f78,#b3b6c9);--sun:light-dark(#ffc72e,#e0a800);--red:light-dark(#d2331c,#ff7a63);--card:light-dark(#eef0f6,#23283f);--seat:light-dark(#fff,#363d5c);--line:light-dark(#c3c8d8,#4c5475)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Overpass,system-ui,sans-serif;overflow-x:clip;padding-bottom:40px}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800}h2{font-size:28px;font-weight:800;margin:32px 0 14px}h3{font-size:19px;font-weight:800}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+header{background:var(--sun);color:#1b2140;padding:28px 0 22px}header p{font-size:17px;margin:8px 0 14px}
+.names{display:flex;flex-wrap:wrap;gap:8px}button{font:600 16px Overpass,sans-serif;color:#1b2140;background:#fff;border:0;border-radius:22px;min-height:44px;padding:8px 16px;cursor:pointer}button[aria-pressed=true]{background:#1b2140;color:#fff}:focus-visible{outline:3px solid #d2331c;outline-offset:2px}
+.road{background:#1b2140;height:18px;display:grid;align-items:center}.road i{height:4px;background:repeating-linear-gradient(90deg,#ffc72e 0 34px,transparent 34px 60px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px;align-items:start}
+article{background:var(--card);border-radius:14px;padding:14px}small{font-size:14px;color:var(--soft)}article ul{display:grid;gap:8px;margin-top:12px}
+li{text-align:center;font-weight:600;line-height:1.15;overflow-wrap:anywhere;font-size:15px}
+.beds{grid-template-columns:1fr 1fr}.beds li{height:88px;border-radius:10px 10px 6px 6px;background:linear-gradient(var(--seat) 44px,var(--sun) 44px);color:#1b2140;display:grid;grid-template-rows:44px 44px;place-items:center}
+.beds li::before{content:"";width:62%;height:20px;border-radius:7px;background:var(--card);border:2px solid var(--line)}
+article .car{grid-template-columns:repeat(6,1fr);gap:6px;background:var(--sun);border:3px solid #1b2140;border-radius:58px 58px 30px 30px;padding:20px 8px 26px;max-width:330px;margin-inline:auto}
+.car::before{content:"";grid-column:1/-1;height:34px;background:#1b2140;border-radius:34px 34px 8px 8px}
+.car li{grid-column:span 2;min-height:58px;background:var(--seat);border-radius:14px 14px 8px 8px;display:grid;place-items:center;font-size:13px;padding:4px 1px}.car li:nth-child(-n+2){grid-column:span 3;font-size:15px}em{display:block;font-style:normal;font-weight:400;font-size:13px}
+li.on{outline:4px solid var(--red);outline-offset:1px}.dim li:not(.on){opacity:.4}
+#aviso{background:#1b2140;color:#fff;border-radius:10px;padding:10px 14px;margin:14px 0 0}[hidden]{display:none!important}
+#contagem{margin-top:16px}.tiles{display:flex;gap:8px}.tiles span{flex:1 1 0;max-width:96px;background:#1b2140;color:#fff;border-radius:10px;padding:8px 4px 6px;text-align:center}
+.tiles b{display:block;font-size:clamp(28px,7vw,40px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}#contagem p{margin:8px 0 0;font-weight:600}
+</style></head><body>
+<header><div class="w"><h1 id="titulo">Quartos e carros da viagem</h1><div id="contagem" hidden></div><p>Toque no seu nome para achar sua cama e seu assento.</p><div class="names" id="nomes"></div><p id="aviso" role="alert" hidden></p></div></header><div class="road"><i></i></div>
+<main class="w" id="m"><h2>Carros</h2><div class="grid" id="carros"></div><h2>Quartos</h2><div class="grid" id="quartos"></div></main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, texto = "", classe = "") => { const e = document.createElement(tag); e.textContent = texto; e.className = classe; return e; };
+
+function desenhar(id, grupos, classe) {
+  for (const g of grupos) {
+    const carro = classe === "car", n = g.pessoas.length;
+    const card = el("article"), lista = el("ul", "", classe);
+    card.append(el("h3", g.nome), el("small", carro && n ? g.pessoas[0] + " dirige" : n === 1 ? "1 pessoa" : n + " pessoas"), lista);
+    g.pessoas.forEach((nome, i) => {
+      const li = el("li"), span = el("span", nome);
+      li.dataset.n = nome;
+      if (carro && i === 0) span.append(el("em", "motorista"));
+      li.append(span); lista.append(li);
+    });
+    $(id).append(card);
+  }
+}
+
+function avisar(texto) {
+  $("aviso").hidden = !texto;
+  $("aviso").textContent = texto;
+}
+
+// Contagem regressiva até a data de DADOS.contagem. Devolve um problema para avisar, ou "".
+function contar(quando) {
+  if (!quando) return "";
+  const p = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(quando), alvo = Date.parse(quando);
+  if (!p || isNaN(alvo)) return "a data da contagem precisa seguir o modelo 2026-12-30T07:00:00-03:00";
+
+  // A legenda repete o que está escrito no dados.js, então mostra 7h mesmo para quem está em outro fuso.
+  const [, ano, mes, dia, hora, minuto] = p;
+  const semana = new Date(Date.UTC(ano, mes - 1, dia, 12)).toLocaleDateString("pt-BR", { weekday: "long", timeZone: "UTC" });
+  const blocos = el("div", "", "tiles"), legenda = el("p", `até ${semana}, ${dia}/${mes}, às ${+hora}h${minuto === "00" ? "" : minuto}`);
+  blocos.setAttribute("role", "timer");
+  const unidades = [[86400, "dia", "dias"], [3600, "hora", "horas"], [60, "min", "min"], [1, "seg", "seg"]].map(([s, um, varios]) => {
+    const numero = el("b"), nome = el("em"), bloco = el("span");
+    bloco.append(numero, nome); blocos.append(bloco);
+    return { s, um, varios, numero, nome };
+  });
+  $("contagem").append(blocos, legenda);
+  $("contagem").hidden = false;
+
+  const tique = () => {
+    let resto = Math.max(0, Math.floor((alvo - Date.now()) / 1000));
+    if (!resto) { blocos.remove(); legenda.textContent = "Chegou a hora. Boa viagem!"; return false; }
+    for (const u of unidades) {
+      const v = Math.floor(resto / u.s);
+      resto %= u.s;
+      u.numero.textContent = u.s === 86400 ? v : String(v).padStart(2, "0");
+      u.nome.textContent = v === 1 ? u.um : u.varios;
+    }
+    return true;
+  };
+  if (tique()) { const relogio = setInterval(() => tique() || clearInterval(relogio), 1000); }
+  return "";
+}
+
+function montar() {
+  $("titulo").textContent = document.title = DADOS.titulo;
+  desenhar("carros", DADOS.carros, "car");
+  desenhar("quartos", DADOS.quartos, "beds");
+
+  const emCarro = DADOS.carros.flatMap(g => g.pessoas), emQuarto = DADOS.quartos.flatMap(g => g.pessoas);
+  const todos = [...new Set([...emCarro, ...emQuarto])].sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+  // Avisa se alguém ficou sem lugar ou aparece repetido.
+  const erros = todos.flatMap(n => [["carro", emCarro], ["quarto", emQuarto]].flatMap(([t, l]) => {
+    const q = l.filter(x => x === n).length;
+    return q === 1 ? [] : [q ? `${n} está em mais de um ${t}` : `${n} está sem ${t}`];
+  }));
+  const erroContagem = contar(DADOS.contagem);
+  if (erroContagem) erros.push(erroContagem);
+  avisar(erros.length ? "Confira o dados.js: " + erros.join("; ") + "." : "");
+
+  let escolhido = "";
+  for (const n of todos) {
+    const b = el("button", n);
+    b.type = "button"; b.setAttribute("aria-pressed", "false");
+    b.onclick = () => {
+      escolhido = escolhido === n ? "" : n;
+      for (const x of $("nomes").children) x.setAttribute("aria-pressed", x.textContent === escolhido);
+      for (const x of document.querySelectorAll("li")) x.classList.toggle("on", x.dataset.n === escolhido);
+      $("m").classList.toggle("dim", !!escolhido);
+    };
+    $("nomes").append(b);
+  }
+}
+
+// O GitHub Pages deixa os arquivos em cache por 10 minutos. Baixar o dados.js de novo
+// a cada visita faz uma edição aparecer para todo mundo assim que o site é publicado.
+const script = document.createElement("script");
+script.src = "dados.js" + (location.protocol === "file:" ? "" : "?v=" + Date.now());
+script.onload = () => {
+  try { montar(); }
+  catch { avisar("O dados.js tem um erro. Confira a última edição: geralmente é uma vírgula, aspa ou colchete faltando."); }
+};
+script.onerror = () => avisar("Não consegui baixar o dados.js. Recarregue a página.");
+document.body.append(script);
+</script></body></html>
